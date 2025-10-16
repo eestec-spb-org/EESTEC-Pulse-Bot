@@ -5,13 +5,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # Bot API
     telegram_token: str
 
-    # Параметры MTProto для онлайн-подтягивания участников
     mtproto_api_id: Optional[int] = None
     mtproto_api_hash: Optional[str] = None
     mtproto_session: str = "mtproto_session"
+
+    database_url: str = "sqlite+aiosqlite:///data/bot.db"
 
     emoji_limit: int = Field(default=20, ge=1)
     logger_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"

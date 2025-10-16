@@ -3,7 +3,7 @@ import sys
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).parent.resolve()
+ROOT_DIR = Path(__file__).resolve().parents[1]
 LOGS_DIR = ROOT_DIR / "logs"
 LOGS_DIR.mkdir(mode=0o755, parents=True, exist_ok=True)
 
@@ -26,9 +26,7 @@ def configure_logging(level_name: str) -> logging.Logger:
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
-    file_h = TimedRotatingFileHandler(
-        LOG_FILE, when="D", interval=1, backupCount=7, encoding="utf-8"
-    )
+    file_h = TimedRotatingFileHandler(LOG_FILE, when="D", interval=1, backupCount=7, encoding="utf-8")
     file_h.setFormatter(fmt)
 
     stream_h = logging.StreamHandler(stream=sys.stdout)
@@ -37,7 +35,5 @@ def configure_logging(level_name: str) -> logging.Logger:
     logger.addHandler(file_h)
     logger.addHandler(stream_h)
 
-    # Уменьшаем шум сторонних логгеров
     logging.getLogger("aiogram").setLevel(logging.INFO)
-
     return logger

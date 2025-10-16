@@ -3,5 +3,5 @@ random-unicode-emoji==2.8
 pydantic==2.9.2
 pydantic-settings==2.5.2
 Telethon~=1.41.2
-SQLAlchemy
-aiosqlite
+SQLAlchemy[asyncio]>=2.0.32,<3.0
+aiosqlite>=0.20.0,<1.0
