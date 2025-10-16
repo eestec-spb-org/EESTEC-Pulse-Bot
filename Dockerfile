@@ -1,15 +1,16 @@
-FROM python:3-slim-buster
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-COPY requirements.txt /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN apt-get update && apt-get install python3-pip libpq-dev python-dev -y \
-    && pip install --no-cache-dir -r requirements.txt \
-    && apt-get remove python3-pip -y \
-    && apt-get clean
+COPY . .
 
+RUN useradd -m app && mkdir -p /app/logs /app/data && chown -R app:app /app
+USER app
 
-COPY . /app
-
-CMD [ "python", "main.py" ]
+CMD ["python", "main.py"]

@@ -1,9 +1,16 @@
-__pycache__
-venv*
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Envs
 .env
-.git
-.gitignore
-*.session
-*.session-*
-*log*.txt
+venv/
+.venv/
+
+# App
 logs/
+dist/
+build/
