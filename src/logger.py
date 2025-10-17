@@ -3,8 +3,9 @@ import sys
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-LOGS_DIR = ROOT_DIR / "logs"
+from src.settings import settings
+
+LOGS_DIR = Path(settings.logs_dir)
 LOGS_DIR.mkdir(mode=0o755, parents=True, exist_ok=True)
 
 LOG_FILE = LOGS_DIR / "app.log"
@@ -17,6 +18,8 @@ def configure_logging(level_name: str) -> logging.Logger:
     logger.propagate = False
     if logger.handlers:
         logger.setLevel(level_name)
+        logging.getLogger("aiogram").setLevel(level_name)
+        logging.getLogger("telethon").setLevel(level_name)
         return logger
 
     logger.setLevel(level_name)
@@ -35,5 +38,6 @@ def configure_logging(level_name: str) -> logging.Logger:
     logger.addHandler(file_h)
     logger.addHandler(stream_h)
 
-    logging.getLogger("aiogram").setLevel(logging.INFO)
+    logging.getLogger("aiogram").setLevel(level_name)
+    logging.getLogger("telethon").setLevel(level_name)
     return logger

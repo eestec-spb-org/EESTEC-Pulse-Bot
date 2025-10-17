@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from src.core.ports import ChatConfigRepoPort, MemberRepoPort, MTProtoPort
+from src.core.ports import ChatConfigRepoPort, MemberRepoPort, MTProtoPort, TagGroupRepoPort
 
 
 @dataclass
@@ -16,7 +16,7 @@ class TagAllUseCase:
         self.cfg = cfg_repo
         self.mem = mem_repo
         self.mtp = mtp
-        self.emoji_limit = emoji_limit  # на будущее в домене
+        self.emoji_limit = emoji_limit
 
     async def execute(self, chat_id: int, initiator_is_admin: bool) -> TagAllResult:
         cfg = await self.cfg.get_or_create(chat_id)
@@ -35,20 +35,33 @@ class TagAllUseCase:
         return TagAllResult(True, member_ids or [])
 
 
+class TagGroupUseCase:
+    def __init__(self, cfg_repo: ChatConfigRepoPort, grp_repo: TagGroupRepoPort):
+        self.cfg = cfg_repo
+        self.grp = grp_repo
+
+    async def execute(self, chat_id: int, group_name: str, initiator_is_admin: bool) -> TagAllResult:
+        cfg = await self.cfg.get_or_create(chat_id)
+        if not cfg.anyone_allowed and not initiator_is_admin:
+            return TagAllResult(False, [], "forbidden")
+        ids = await self.grp.get_member_ids(chat_id, group_name)
+        return TagAllResult(True, ids or [])
+
+
 class TrackMemberOnMessageUseCase:
     def __init__(self, mem_repo: MemberRepoPort):
         self.mem = mem_repo
 
-    async def execute(self, chat_id: int, user_id: int) -> None:
-        await self.mem.add(chat_id, user_id)
+    async def execute(self, chat_id: int, user_id: int, username: Optional[str]) -> None:
+        await self.mem.add_with_username(chat_id, user_id, username)
 
 
 class UpdateMemberOnStatusUseCase:
     def __init__(self, mem_repo: MemberRepoPort):
         self.mem = mem_repo
 
-    async def join(self, chat_id: int, user_id: int) -> None:
-        await self.mem.add(chat_id, user_id)
+    async def join(self, chat_id: int, user_id: int, username: Optional[str]) -> None:
+        await self.mem.add_with_username(chat_id, user_id, username)
 
     async def leave(self, chat_id: int, user_id: int) -> None:
         await self.mem.remove(chat_id, user_id)
@@ -76,3 +89,24 @@ class SetUseEmojisUseCase:
 
     async def execute(self, chat_id: int, value: bool):
         return await self.cfg.set_use_emojis(chat_id, value)
+
+
+# --- Tag groups creation ---
+
+class EnsureGroupNameFreeUseCase:
+    def __init__(self, grp_repo: TagGroupRepoPort):
+        self.grp = grp_repo
+
+    async def execute(self, chat_id: int, name: str) -> bool:
+        return not await self.grp.exists(chat_id, name)
+
+
+class CreateGroupWithMembersUseCase:
+    def __init__(self, grp_repo: TagGroupRepoPort):
+        self.grp = grp_repo
+
+    async def execute(self, chat_id: int, name: str, created_by: int, member_ids: list[int]) -> None:
+        if await self.grp.exists(chat_id, name):
+            return
+        await self.grp.create(chat_id, name, created_by)
+        await self.grp.set_members(chat_id, name, member_ids)

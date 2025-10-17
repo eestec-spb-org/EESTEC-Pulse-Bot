@@ -12,4 +12,4 @@ COPY . .
 RUN useradd -m app && mkdir -p /app/logs /app/data && chown -R app:app /app
 USER app
 
-CMD ["python", "-m", "src.main"]
+CMD ["python", "-m", "main"]
