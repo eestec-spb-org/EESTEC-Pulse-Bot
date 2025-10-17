@@ -57,3 +57,10 @@ class TagGroupRepoPort(ABC):
 
     @abstractmethod
     async def get_member_ids(self, chat_id: int, name: str) -> list[int]: ...
+
+    @abstractmethod
+    async def count_groups(self, chat_id: int) -> int: ...
+
+    @abstractmethod
+    async def list_groups(self, chat_id: int, limit: int, offset: int) -> list[tuple[str, str]]: ...
+    # возвращает список (name_lower, display_name)

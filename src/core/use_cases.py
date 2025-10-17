@@ -110,3 +110,33 @@ class CreateGroupWithMembersUseCase:
             return
         await self.grp.create(chat_id, name, created_by)
         await self.grp.set_members(chat_id, name, member_ids)
+
+
+# --- Tag groups listing (pagination) ---
+
+@dataclass
+class TagGroupItem:
+    name_lower: str
+    display_name: str
+
+
+@dataclass
+class TagGroupsPage:
+    items: list[TagGroupItem]
+    total: int
+    page: int
+    per_page: int
+
+
+class ListTagGroupsUseCase:
+    def __init__(self, grp_repo: TagGroupRepoPort):
+        self.grp = grp_repo
+
+    async def execute(self, chat_id: int, page: int, per_page: int = 10) -> TagGroupsPage:
+        p = max(1, int(page))
+        ps = max(1, min(50, int(per_page)))
+        total = await self.grp.count_groups(chat_id)
+        offset = (p - 1) * ps
+        raw = await self.grp.list_groups(chat_id, limit=ps, offset=offset)
+        items = [TagGroupItem(name_lower=n, display_name=d) for n, d in raw]
+        return TagGroupsPage(items=items, total=total, page=p, per_page=ps)

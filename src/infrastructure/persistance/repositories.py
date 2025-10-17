@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from typing import Optional, Dict
 
-from sqlalchemy import select, delete, insert, update
+from sqlalchemy import select, delete, insert, update, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,7 +54,6 @@ class MemberRepo(MemberRepoPort):
         uname_l = (username or None)
         if uname_l:
             uname_l = uname_l.lower()
-        # 1) вставка без ошибок на конфликте PK
         stmt = insert(User).values(
             chat_id=chat_id, user_id=user_id, username=uname, username_lower=uname_l
         )
@@ -62,7 +61,6 @@ class MemberRepo(MemberRepoPort):
             stmt = stmt.prefix_with("OR IGNORE")
         try:
             await self.s.execute(stmt)
-            # 2) если username есть — апдейтим его (на случай, если запись уже была)
             if uname is not None:
                 await self.s.execute(
                     update(User)
@@ -75,7 +73,6 @@ class MemberRepo(MemberRepoPort):
 
     async def upsert_many_usernames(self, chat_id: int, mapping: Dict[int, Optional[str]]) -> None:
         try:
-            # вставим всех, затем обновим username для тех у кого он есть
             if mapping:
                 ins_values = [
                     {"chat_id": chat_id, "user_id": int(uid),
@@ -87,7 +84,6 @@ class MemberRepo(MemberRepoPort):
                     stmt = stmt.prefix_with("OR IGNORE")
                 await self.s.execute(stmt, ins_values)
 
-                # апдейты только для имеющих username
                 for uid, uname in mapping.items():
                     if uname:
                         await self.s.execute(
@@ -177,3 +173,18 @@ class TagGroupRepo(TagGroupRepoPort):
             )
         )
         return [r[0] for r in rows.all()]
+
+    async def count_groups(self, chat_id: int) -> int:
+        q = select(func.count()).select_from(TagGroup).where(TagGroup.chat_id == chat_id)
+        return int((await self.s.scalar(q)) or 0)
+
+    async def list_groups(self, chat_id: int, limit: int, offset: int) -> list[tuple[str, str]]:
+        q = (
+            select(TagGroup.name_lower, TagGroup.display_name)
+            .where(TagGroup.chat_id == chat_id)
+            .order_by(TagGroup.display_name.asc(), TagGroup.name_lower.asc())
+            .limit(int(limit))
+            .offset(int(offset))
+        )
+        rows = await self.s.execute(q)
+        return [(r[0], r[1]) for r in rows.all()]
